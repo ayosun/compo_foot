@@ -25,7 +25,7 @@ h1 em{color:#fff;font-style:normal}
 p.s{margin:0;font-size:.92rem;opacity:.85;max-width:34ch;position:relative;z-index:1}
 .hero h1{position:relative;z-index:1}
 .row{display:flex;gap:8px;margin-bottom:8px}
-input,select,button{font:inherit;padding:10px 12px;border-radius:14px;border:1px solid var(--bd);background:transparent;color:inherit;min-width:0}
+input,select,button,textarea{font:inherit;padding:10px 12px;border-radius:14px;border:1px solid var(--bd);background:transparent;color:inherit;min-width:0}
 select option{color:#1d2a22}
 input{flex:1}
 input[type=color]{flex:none;width:46px;height:42px;padding:3px;cursor:pointer}
@@ -44,6 +44,9 @@ button.g{background:transparent;color:var(--ink);border:1px solid var(--bd)}
 button.big{width:100%;flex:1;min-height:96px;border-radius:28px;padding:20px;font-size:1.25rem;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:4px;background:#d8d4c7;color:#1d2a22;font-weight:800}
 button.big small{font-weight:500;font-size:.8rem;opacity:.8}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #f2b705;outline-offset:2px}
+.sug{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.sug:empty{display:none}
+.sug button{background:transparent;color:var(--ink);border:1px solid var(--bd);padding:5px 12px;font-weight:500;font-size:.85rem;border-radius:99px}
+li .m{display:flex;gap:4px}li select{padding:3px 4px;font-size:.78rem;border-radius:10px}
 ul{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto}
 li{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(128,128,128,.2)}
 li button.d{width:22px;height:22px;padding:0;border-radius:50%;flex:none;border:2px solid rgba(128,128,128,.5)}
@@ -101,6 +104,7 @@ main{grid-template-columns:repeat(4,minmax(0,1fr))}
     </select>
     <button id="add">Ajouter</button>
   </div>
+  <div class="sug" id="sug"></div>
 </section>
 <div class="t bal"><div class="seg" role="group" aria-label="Nombre d’équipes"><button data-n="2">2 équipes</button><button data-n="4">4 équipes</button></div><button class="big" id="bal">Équilibrer les équipes<small>Mélange par notes et par postes</small></button></div>
 <section class="t pitchT">
@@ -175,7 +179,13 @@ function render(){
     var b=li.querySelector('.d');b.style.background=c.c;b.title=c===NONE?'Sans équipe':c.n;
     b.onclick=function(){var ts=teams(),k=ts.indexOf(p.t);p.t=(k+1<ts.length)?ts[k+1]:null;save();render()};
     li.querySelector('.n').textContent=p.n;
-    li.querySelector('.m').textContent=SH[p.p]+' · '+p.r+'★';
+    var m=li.querySelector('.m'),sp=document.createElement('select'),sr=document.createElement('select');
+    sp.setAttribute('aria-label','Poste');sr.setAttribute('aria-label','Note');
+    ORD.forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=SH[k];sp.appendChild(o)});
+    [1,2,3,4,5].forEach(function(v){var o=document.createElement('option');o.value=v;o.textContent=v+'★';sr.appendChild(o)});
+    sp.value=p.p;sr.value=p.r;
+    sp.onchange=sr.onchange=function(){p.p=sp.value;p.r=+sr.value;remember(p.n,p.p,false);save();render()};
+    m.appendChild(sp);m.appendChild(sr);
     li.querySelector('.x').onclick=function(){st.players.splice(i,1);save();render()};
     ul.appendChild(li);
   });
@@ -258,7 +268,7 @@ function add(){
   var i=document.getElementById('name'),n=i.value.trim();if(!n)return;
   var k=st.players.length;
   st.players.push({n:n,p:document.getElementById('pos').value,r:+document.getElementById('rate').value,t:null,x:10+(k*13)%80,y:50});
-  i.value='';save();render();i.focus();
+  i.value='';var pp=st.players[st.players.length-1];remember(pp.n,pp.p,true);document.getElementById('sug').innerHTML='';save();render();i.focus();
 }
 document.getElementById('add').onclick=add;
 document.getElementById('name').onkeydown=function(e){if(e.key==='Enter')add()};
@@ -354,6 +364,27 @@ function exp(ts,fn){
   var y=0;ts.forEach(function(t){panel(g,t,y,W);y+=ph(t)+gap});
   var a=document.createElement('a');a.download=fn;a.href=c.toDataURL('image/png');a.click();
 }
+
+var PO={'Jeff':'A','Eric V':'A','Younas':'D','Thibaut':'M','Fred':'D','Stéphane H':'D','Yvan':'M','Adrien':'M','Sébastien S':'D','Benjamin':'M','Sahbi':'A','Niko':'G','Alex':'D','Paul':'M','Eric R':'A','Martin':'M','Sennen':'D','Sébastien V':'D','Mihail':'A','Roberto':'D','Julien M':'A','Pit':'D','Florian':'M','Youssef':'M','Thomas':'A','Adam L':'D','Clément':'D','Cyrus':'D','Gaétan':'A','Patrick':'M','Adam G':'D','Quentin':'M','Julien B':'A','Julien F':'D','Badr':'M','Christophe':'D'},HK='compo-hist-v2',hist=[],SEED="Jeff,Eric V,Younas,Thibaut,Fred,Stéphane H,Yvan,Adrien,Sébastien S,Benjamin,Sahbi,Niko,Alex,Paul,Eric R,Martin,Sennen,Sébastien V,Mihail,Roberto,Julien M,Pit,Florian,Youssef,Thomas,Adam L,Clément,Cyrus,Gaétan,Patrick,Adam G,Quentin,Julien B,Julien F,Badr,Christophe".split(',');
+try{var h0=JSON.parse(localStorage.getItem(HK));if(Array.isArray(h0))hist=h0.map(function(e){return{n:e.n,p:e.p||'M',c:e.c||0}})}catch(e){}
+if(!hist.length)hist=SEED.map(function(n){return{n:n,p:PO[n]||'M',c:0}});
+function hsave(){try{localStorage.setItem(HK,JSON.stringify(hist))}catch(e){}}
+function nz(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim()}
+function hfind(n){var k=nz(n);for(var i=0;i<hist.length;i++)if(nz(hist[i].n)===k)return hist[i];return null}
+function remember(n,p,inc){var e=hfind(n);if(!e){e={n:n,p:p,c:0};hist.push(e)}e.p=p;if(inc)e.c++;hsave()}
+function sugg(){
+  var q=nz(document.getElementById('name').value),box=document.getElementById('sug');box.innerHTML='';
+  if(!q)return;
+  var have=st.players.map(function(p){return nz(p.n)}),a=[],b=[];
+  hist.forEach(function(e){var k=nz(e.n);if(have.indexOf(k)>=0||k===q)return;
+    if(k.indexOf(q)===0)a.push(e);else if(k.split(' ').some(function(w){return w.indexOf(q)===0}))b.push(e)});
+  function by(x,y){return y.c-x.c}
+  a.sort(by);b.sort(by);
+  a.concat(b).slice(0,6).forEach(function(e){var bt=document.createElement('button');bt.type='button';bt.textContent=e.n+' · '+SH[e.p];
+    bt.onclick=function(){var i=document.getElementById('name');i.value=e.n;document.getElementById('pos').value=e.p;box.innerHTML='';i.focus()};
+    box.appendChild(bt)});
+}
+document.getElementById('name').oninput=sugg;
 refreshT();initSel();buildEditor();
 render();
 })();
